@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload de Arquivos</title>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { display: flex; gap: 20px; }
+        .upload-section { flex: 1; }
+        .list-section { flex: 1; }
+        .file-item { border: 1px solid #ddd; padding: 10px; margin: 5px 0; }
+        .file-name { font-weight: bold; }
+        .file-info { color: #666; font-size: 12px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        input[type="file"] { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Upload de Arquivos</h1>
+    
+    <div class="container">
+        <div class="upload-section">
+            <h2>Enviar Arquivo</h2>
+            <form id="uploadForm">
+                <input type="file" id="fileInput" required>
+                <br>
+                <button type="submit">Enviar</button>
+            </form>
+            <div id="message"></div>
+        </div>
+        
+        <div class="list-section">
+            <h2>Arquivos Enviados</h2>
+            <div id="fileList">
+                {% for file in files %}
+                <div class="file-item">
+                    <div class="file-name">{{ file.filename }}</div>
+                    <div class="file-info">
+                        Tamanho: {{ file.file_size|filesizeformat }} | 
+                        Enviado em: {{ file.uploaded_at|date:"d/m/Y H:i:s" }}
+                    </div>
+                </div>
+                {% empty %}
+                <p>Nenhum arquivo enviado ainda.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Selecione um arquivo');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/upload/', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('message').innerHTML = 
+                        '<p style="color: green;">Arquivo enviado com sucesso!</p>';
+                    
+                    // Recarregar a página para mostrar o novo arquivo
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    document.getElementById('message').innerHTML = 
+                        '<p style="color: red;">Erro: ' + data.error + '</p>';
+                }
+            })
+            .catch(error => {
+                document.getElementById('message').innerHTML = 
+                    '<p style="color: red;">Erro ao enviar arquivo</p>';
+            });
+        });
+    </script>
+</body>
+</html>
